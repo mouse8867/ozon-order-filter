@@ -1,0 +1,724 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OZON订单筛选器 - v1.3.0</title> <!-- 标题和版本号更新 -->
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome 图标库 -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* 全局字体和背景 */
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+            background-color: #f8fafc; /* 浅灰色背景 */
+            color: #1e293b; /* 深灰色文字 */
+            font-size: 15px; /* 基础字体大小 */
+        }
+
+        /* 主容器卡片样式 */
+        .main-card {
+            background-color: white;
+            padding: 24px; /* 缩小内边距 */
+            border-radius: 16px; /* 更大圆角 */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* 柔和阴影 */
+            width: 100%;
+            max-width: 600px; /* 限制最大宽度 */
+        }
+
+        /* 步骤卡片样式 */
+        .step-section {
+            background-color: white;
+            border: 1px solid #e2e8f0; /* 浅边框 */
+            padding: 20px; /* 缩小内边距 */
+            border-radius: 12px; /* 圆角 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); /* 柔和阴影 */
+            margin-bottom: 24px; /* 底部间距 */
+        }
+
+        /* 步骤指示器 */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px; /* 尺寸 */
+            height: 40px;
+            border-radius: 50%;
+            background-color: #22c55e; /* 清新绿色 */
+            color: white;
+            font-weight: bold;
+            font-size: 22px; /* 字体 */
+            margin-right: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* 标题 */
+        h1 {
+            font-size: 40px; /* 主标题 */
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 24px; /* 底部间距 */
+        }
+        h2 {
+            font-size: 28px; /* 步骤标题 */
+            font-weight: 600;
+            color: #1e293b;
+        }
+        p {
+            font-size: 16px; /* 段落文字 */
+            color: #475569; /* 柔和的文字颜色 */
+            line-height: 1.5;
+        }
+
+        /* 主要按钮样式 */
+        .btn-primary {
+            background-color: #22c55e; /* 清新绿色 */
+            color: white;
+            font-weight: bold;
+            padding: 12px 20px; /* 内边距 */
+            border-radius: 8px; /* 圆角 */
+            font-size: 16px; /* 按钮文字 */
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn-primary:hover {
+            background-color: #16a34a; /* 悬停颜色 */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn-disabled {
+            background-color: #cbd5e1; /* 禁用颜色 */
+            color: #64748b; /* 禁用文字颜色 */
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 拖拽区域 */
+        .drop-area {
+            border: 2px dashed #94a3b8; /* 虚线边框 */
+            background-color: #f1f5f9; /* 浅背景 */
+            border-radius: 8px;
+            padding: 24px; /* 缩小内边距 */
+            text-align: center;
+            color: #475569;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .drop-area.drag-over {
+            border-color: #22c55e; /* 拖拽时边框颜色 */
+            background-color: #ecfdf5; /* 拖拽时背景颜色 */
+            color: #16a34a;
+        }
+        .drop-area .fa {
+            font-size: 48px; /* 图标缩小 */
+            color: #94a3b8; /* 图标颜色 */
+            margin-bottom: 8px; /* 缩小底部间距 */
+        }
+        .drop-area.drag-over .fa {
+            color: #22c55e;
+        }
+
+        /* 文本输入框 */
+        textarea {
+            width: 100%;
+            height: 100px; /* 缩小高度 */
+            padding: 12px; /* 缩小内边距 */
+            border: 1px solid #cbd5e1; /* 边框 */
+            border-radius: 8px;
+            font-size: 15px; /* 字体 */
+            color: #1e293b;
+            resize: vertical; /* 允许垂直调整大小 */
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        textarea:focus {
+            border-color: #22c55e;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); /* 聚焦阴影 */
+        }
+
+        /* 状态消息 */
+        .status-message {
+            padding: 10px 16px; /* 内边距 */
+            margin-top: 20px;
+            border-radius: 8px;
+            font-size: 15px; /* 字体 */
+            font-weight: 500;
+            text-align: center;
+        }
+        .status-success {
+            background-color: #dcfce7; /* 浅绿色背景 */
+            color: #16a34a; /* 深绿色文字 */
+        }
+        .status-error {
+            background-color: #fee2e2; /* 浅红色背景 */
+            color: #dc2626; /* 深红色文字 */
+        }
+        .status-info {
+            background-color: #dbeafe; /* 浅蓝色背景 */
+            color: #2563eb; /* 深蓝色文字 */
+        }
+
+        /* 底部提示 */
+        .footer-text {
+            font-size: 13px; /* 字体 */
+            color: #64748b;
+            margin-top: 32px;
+        }
+
+        /* 列选择区域 */
+        .column-selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* 响应式列 */
+            gap: 10px; /* 间距 */
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        .column-selection-grid label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 15px;
+            color: #334155;
+            padding: 6px 8px;
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+        .column-selection-grid label:hover {
+            background-color: #f0f4f8;
+        }
+        .column-selection-grid input[type="checkbox"] {
+            margin-right: 8px;
+            accent-color: #22c55e; /* 勾选框颜色 */
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); /* 半透明黑色背景 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; /* 确保在最上层 */
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+            transform: translateY(-20px); /* 初始位置略高 */
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: translateY(0); /* 显示时回到正常位置 */
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #64748b;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close-btn:hover {
+            color: #1e293b;
+        }
+
+        .modal-content h3 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .version-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 400px; /* 限制高度，可滚动 */
+            overflow-y: auto;
+        }
+
+        .version-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .version-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .version-item h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #22c55e;
+            margin-bottom: 5px;
+        }
+
+        .version-item ul {
+            list-style: disc;
+            padding-left: 20px;
+            margin: 0;
+            color: #475569;
+        }
+
+        .version-item ul li {
+            margin-bottom: 3px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-6">
+    <div class="main-card">
+        <h1 class="flex items-center justify-center text-center">
+            <i class="fa fa-filter mr-4 text-emerald-500"></i>OZON订单筛选器
+        </h1>
+
+        <!-- Step 1: 数据源 -->
+        <div class="step-section">
+            <div class="flex items-center mb-5">
+                <span class="step-indicator">1</span>
+                <h2 class="text-gray-800">导入 CSV 数据</h2>
+            </div>
+            <p class="text-gray-700 mb-6">请上传您的 CSV 文件，或直接粘贴 CSV 文本到下方区域。所有处理都在本地完成，数据安全有保障。</p>
+            
+            <!-- 文件拖拽上传区域 -->
+            <div id="dropArea" class="drop-area mb-6">
+                <i class="fa fa-cloud-upload"></i>
+                <p class="text-lg font-semibold mb-1">拖拽 CSV 文件到此处</p>
+                <p class="text-sm text-gray-600">支持 .csv 格式文件</p>
+                <span class="text-gray-500 my-2 block font-medium">- 或 -</span>
+                <label for="csvFile" class="btn-primary inline-flex items-center justify-center cursor-pointer">
+                    <i class="fa fa-folder-open-o mr-3"></i>选择文件
+                    <input type="file" id="csvFile" accept=".csv" class="hidden">
+                </label>
+                <p id="fileName" class="text-sm text-gray-600 mt-2 font-medium">未选择任何文件</p>
+            </div>
+
+            <!-- CSV 文本输入区域 -->
+            <textarea id="csvTextInput" placeholder="您也可以在此处粘贴 CSV 数据..."></textarea>
+        </div>
+
+        <!-- Step 2: 执行筛选 -->
+        <div class="step-section">
+            <div class="flex items-center mb-5">
+                <span class="step-indicator">2</span>
+                <h2 class="text-gray-800">选择要提取的列</h2>
+            </div>
+            <p class="text-gray-700 mb-4">请勾选您希望从 CSV 文件中提取并导出到 Excel 的列。未勾选的列将被忽略。</p>
+            
+            <div id="columnCheckboxes" class="column-selection-grid">
+                <!-- 勾选框将由 JavaScript 动态生成 -->
+            </div>
+
+            <button id="convertBtn" class="btn-primary w-full btn-disabled" disabled="">
+                <i class="fa fa-magic mr-3"></i>开始筛选并转换
+            </button>
+            <div id="statusMessage" class="status-message hidden"></div>
+        </div>
+
+        <!-- Step 3: 下载结果 -->
+        <div class="step-section">
+            <div class="flex items-center mb-5">
+                <span class="step-indicator">3</span>
+                <h2 class="text-gray-800">下载筛选结果</h2>
+            </div>
+            <p class="text-gray-700 mb-6">转换完成后，点击下方按钮下载您的 Excel 文件。</p>
+            <a id="downloadLink" class="btn-primary w-full hidden" download="ozon_filtered_orders.xlsx">
+                <i class="fa fa-download mr-3"></i>下载 Excel 文件
+            </a>
+        </div>
+
+        <p class="footer-text text-center">
+            <i class="fa fa-shield-alt mr-1"></i>所有数据处理均在您的浏览器本地完成，确保隐私安全。
+            <a href="#" id="versionLink" class="ml-3 text-blue-600 hover:underline cursor-pointer">版本: v1.3.0</a> <!-- 版本号改为可点击链接 -->
+        </p>
+    </div>
+
+    <!-- Modal Structure -->
+    <div id="versionModalOverlay" class="modal-overlay">
+        <div class="modal-content">
+            <button id="modalCloseBtn" class="modal-close-btn">×</button>
+            <h3>版本更新日志</h3>
+            <ul id="versionHistoryList" class="version-list">
+                <!-- Version history will be populated here by JavaScript -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- 引入 SheetJS (xlsx) 库 -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const csvFileInput = document.getElementById('csvFile');
+            const csvTextInput = document.getElementById('csvTextInput');
+            const fileNameSpan = document.getElementById('fileName');
+            const convertBtn = document.getElementById('convertBtn');
+            const downloadLink = document.getElementById('downloadLink');
+            const statusMessage = document.getElementById('statusMessage');
+            const dropArea = document.getElementById('dropArea');
+            const columnCheckboxesContainer = document.getElementById('columnCheckboxes');
+
+            // Modal elements
+            const versionLink = document.getElementById('versionLink');
+            const versionModalOverlay = document.getElementById('versionModalOverlay');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            const versionHistoryList = document.getElementById('versionHistoryList');
+
+            let selectedFile = null; // 存储用户选择的文件
+            let csvTextData = ''; // 存储用户粘贴的文本数据
+
+            // 默认勾选的列（CSV中的原始列名）
+            const defaultCheckedColumns = ["发货号码", "Ozon ID", "货号"];
+
+            // 所有可供选择的列名（CSV中的原始列名），按显示顺序排列
+            const allSelectableColumns = [
+                "发货号码", 
+                "Ozon ID", 
+                "货号", 
+                "状态", 
+                "您的价格", 
+                "商品的体积重量，公斤"
+            ];
+
+            // 导出时需要重命名的列名映射
+            const columnRenames = {
+                "发货号码": "订单号",
+                "Ozon ID": "SKU", 
+                "您的价格": "售价", 
+                "商品的体积重量，公斤": "体积重量"
+            };
+
+            // 版本历史数据
+            const versionHistory = [
+                {
+                    version: "v1.3.0",
+                    changes: [
+                        "新增：点击底部版本号可查看更新日志弹窗。",
+                        "优化：界面交互和用户体验。"
+                    ]
+                },
+                {
+                    version: "v1.2.0",
+                    changes: [
+                        "优化：调整列勾选区域显示顺序，默认勾选项（发货号码、Ozon ID、货号）优先显示。"
+                    ]
+                },
+                {
+                    version: "v1.1.2",
+                    changes: [
+                        "新增：导出结果中列名重命名，'Ozon ID' 改为 'SKU'，'您的价格' 改为 '售价'。",
+                        "优化：默认只勾选 '发货号码'、'Ozon ID' 和 '货号' 三项。"
+                    ]
+                },
+                {
+                    version: "v1.1.1",
+                    changes: [
+                        "优化：从列勾选区域中删除 '正在处理中'、'发运日期'、'配送日期'、'实际转移配送日期'、'货件的货币代码'、'商品名称'、'发货的金额' 等不常用列。"
+                    ]
+                },
+                {
+                    version: "v1.1.0",
+                    changes: [
+                        "新增：数据筛选区域支持手动勾选要提取的列，默认为全部勾选。",
+                        "新增：导出结果中列名重命名，'发货号码' 改为 '订单号'，'商品的体积重量，公斤' 改为 '体积重量'。",
+                        "优化：导入文件区域高度进一步缩小，界面更紧凑。"
+                    ]
+                },
+                {
+                    version: "v1.0.5",
+                    changes: [
+                        "初始版本：实现界面缩小，优化整体布局、内边距、字体大小和元素尺寸，使界面更紧凑。"
+                    ]
+                }
+            ];
+
+            // 辅助函数：更新转换按钮状态
+            function updateConvertButtonState() {
+                if (selectedFile || csvTextData.trim().length > 0) {
+                    convertBtn.classList.remove('btn-disabled');
+                    convertBtn.disabled = false;
+                } else {
+                    convertBtn.classList.add('btn-disabled');
+                    convertBtn.disabled = true;
+                }
+                downloadLink.classList.add('hidden'); // 每次输入变化都隐藏下载链接
+                statusMessage.classList.add('hidden'); // 隐藏状态消息
+            }
+
+            // 辅助函数：显示状态消息
+            function showStatusMessage(message, type = 'info') {
+                statusMessage.textContent = message;
+                statusMessage.className = `status-message ${type === 'success' ? 'status-success' : type === 'error' ? 'status-error' : 'status-info'}`;
+                statusMessage.classList.remove('hidden');
+            }
+
+            // 动态生成列选择勾选框
+            function generateColumnCheckboxes() {
+                columnCheckboxesContainer.innerHTML = ''; // 清空现有内容
+                allSelectableColumns.forEach(colName => {
+                    const label = document.createElement('label');
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = colName;
+                    // 根据 defaultCheckedColumns 设置默认勾选状态
+                    checkbox.checked = defaultCheckedColumns.includes(colName);
+                    checkbox.name = 'selectedColumn';
+
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(colName));
+                    columnCheckboxesContainer.appendChild(label);
+                });
+            }
+
+            // 获取当前勾选的列名
+            function getCheckedColumns() {
+                const checkedColumns = [];
+                document.querySelectorAll('input[name="selectedColumn"]:checked').forEach(checkbox => {
+                    checkedColumns.push(checkbox.value);
+                });
+                return checkedColumns;
+            }
+
+            // --- 文件输入事件 ---
+            csvFileInput.addEventListener('change', (event) => {
+                selectedFile = event.target.files[0]; 
+                csvTextInput.value = ''; // 清空文本输入
+                csvTextData = '';
+                if (selectedFile) {
+                    fileNameSpan.textContent = `已选择: ${selectedFile.name}`;
+                } else {
+                    fileNameSpan.textContent = '未选择任何文件';
+                }
+                updateConvertButtonState();
+            });
+
+            // --- 文本输入事件 ---
+            csvTextInput.addEventListener('input', (event) => {
+                csvTextData = event.target.value;
+                selectedFile = null; // 清空文件选择
+                csvFileInput.value = ''; // 清空文件输入框
+                fileNameSpan.textContent = '未选择任何文件';
+                updateConvertButtonState();
+            });
+
+            // --- 拖拽上传事件 ---
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => dropArea.classList.add('drag-over'), false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, () => dropArea.classList.remove('drag-over'), false);
+            });
+
+            dropArea.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    selectedFile = files[0]; 
+                    csvTextInput.value = ''; // 清空文本输入
+                    csvTextData = '';
+                    fileNameSpan.textContent = `已选择: ${selectedFile.name}`;
+                    updateConvertButtonState();
+                }
+            }, false);
+
+            // --- 转换按钮点击事件 ---
+            convertBtn.addEventListener('click', () => {
+                let rawData = '';
+                if (selectedFile) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        rawData = e.target.result;
+                        processCsvToExcel(rawData, selectedFile.name);
+                    };
+                    reader.onerror = () => {
+                        showStatusMessage('文件读取失败。', 'error');
+                        convertBtn.classList.remove('btn-disabled');
+                        convertBtn.disabled = false;
+                    };
+                    reader.readAsText(selectedFile);
+                } else if (csvTextData.trim().length > 0) {
+                    rawData = csvTextData;
+                    processCsvToExcel(rawData, 'pasted_data.csv'); // 默认文件名
+                } else {
+                    showStatusMessage('请选择或粘贴 CSV 数据！', 'error');
+                    return;
+                }
+
+                showStatusMessage('正在处理中，请稍候...', 'info');
+                convertBtn.classList.add('btn-disabled');
+                convertBtn.disabled = true;
+            });
+
+            // --- 核心转换逻辑 ---
+            function processCsvToExcel(csvString, originalFileName) {
+                try {
+                    // 获取用户勾选的列
+                    const desiredColumns = getCheckedColumns();
+                    if (desiredColumns.length === 0) {
+                        throw new Error("请至少选择一列进行提取。");
+                    }
+
+                    // 使用 SheetJS 解析 CSV 数据
+                    const workbook = XLSX.read(csvString, { type: 'string', raw: true });
+                    
+                    // 获取第一个工作表
+                    const firstSheetName = workbook.SheetNames[0]; 
+                    const worksheet = workbook.Sheets[firstSheetName];
+
+                    // 将工作表数据转换为 JSON 数组（AoA - Array of Arrays 格式，带header）
+                    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                    if (data.length === 0) {
+                        throw new Error("CSV 文件为空或无法解析。");
+                    }
+
+                    const headerRow = data[0]; // 第一行是表头
+                    const filteredData = [];
+                    const newHeader = [];
+                    const colIndices = []; // 存储要保留的列的索引
+
+                    // 查找所需列的索引并构建新表头
+                    desiredColumns.forEach(colName => {
+                        const index = headerRow.indexOf(colName);
+                        if (index !== -1) {
+                            colIndices.push(index);
+                            // 应用列名重命名
+                            newHeader.push(columnRenames[colName] || colName);
+                        } else {
+                            throw new Error(`CSV 中缺少您勾选的列: "${colName}"。请检查 CSV 文件或取消勾选该列。`);
+                        }
+                    });
+
+                    // 添加新表头到过滤后的数据
+                    filteredData.push(newHeader);
+
+                    // 遍历原始数据行，只保留所需列的数据
+                    for (let i = 1; i < data.length; i++) { // 从第二行开始（跳过原始表头）
+                        const row = data[i];
+                        const newRow = [];
+                        colIndices.forEach(colIndex => {
+                            newRow.push(row[colIndex] !== undefined ? row[colIndex] : ''); // 确保即使数据为空也不会报错
+                        });
+                        filteredData.push(newRow);
+                    }
+
+                    // 创建一个新的工作簿用于输出 Excel
+                    const newWorkbook = XLSX.utils.book_new();
+                    // 从过滤后的数据创建新的工作表
+                    const newWorksheet = XLSX.utils.aoa_to_sheet(filteredData);
+                    XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, "Sheet1"); 
+
+                    // 将工作簿写入为 XLSX 格式的二进制字符串
+                    const excelBuffer = XLSX.write(newWorkbook, { bookType: 'xlsx', type: 'array' });
+
+                    // 将二进制字符串转换为 Blob 对象
+                    const dataBlob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+                    // 创建下载链接
+                    const url = URL.createObjectURL(dataBlob);
+                    downloadLink.href = url;
+                    // 确保下载文件名是 .xlsx，如果原始文件名是 .csv，则替换后缀
+                    const downloadFileName = originalFileName.replace(/\.csv$/i, '.xlsx');
+                    downloadLink.download = downloadFileName; 
+                    downloadLink.classList.remove('hidden'); // 显示下载链接
+
+                    showStatusMessage('筛选完成！点击下方按钮下载 Excel 文件。', 'success');
+                    convertBtn.classList.remove('btn-disabled');
+                    convertBtn.disabled = false;
+                    
+                    // 释放URL对象，但通常在用户点击下载后或页面卸载时调用
+                    // URL.revokeObjectURL(url); 
+                } catch (error) {
+                    console.error('转换失败:', error);
+                    showStatusMessage(`处理失败: ${error.message}`, 'error');
+                    convertBtn.classList.remove('btn-disabled');
+                    convertBtn.disabled = false;
+                    downloadLink.classList.add('hidden');
+                }
+            }
+
+            // --- Modal Functions ---
+            function showModal() {
+                versionHistoryList.innerHTML = ''; // Clear previous content
+                versionHistory.forEach(versionItem => {
+                    const li = document.createElement('li');
+                    li.classList.add('version-item');
+                    const h4 = document.createElement('h4');
+                    h4.textContent = versionItem.version;
+                    li.appendChild(h4);
+
+                    const ulChanges = document.createElement('ul');
+                    versionItem.changes.forEach(change => {
+                        const changeLi = document.createElement('li');
+                        changeLi.textContent = change;
+                        ulChanges.appendChild(changeLi);
+                    });
+                    li.appendChild(ulChanges);
+                    versionHistoryList.appendChild(li);
+                });
+                versionModalOverlay.classList.add('show');
+            }
+
+            function hideModal() {
+                versionModalOverlay.classList.remove('show');
+            }
+
+            // Event Listeners for Modal
+            versionLink.addEventListener('click', (e) => {
+                e.preventDefault(); // Prevent default link behavior
+                showModal();
+            });
+
+            modalCloseBtn.addEventListener('click', hideModal);
+            versionModalOverlay.addEventListener('click', (e) => {
+                // Close modal if clicked outside the content (on the overlay itself)
+                if (e.target === versionModalOverlay) {
+                    hideModal();
+                }
+            });
+
+
+            // 初始加载时：生成勾选框并更新按钮状态
+            generateColumnCheckboxes();
+            updateConvertButtonState();
+        });
+    </script>
+
+
+</body></html>
